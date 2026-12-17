@@ -1,0 +1,71 @@
+# Full production-like stack on one machine:
+#   browser -> Nginx (web, :8080) -> api1 / api2 (least_conn) -> PostgreSQL + Redis
+#
+#   docker compose up --build
+#   docker compose run --rm migrate      # create tables + demo data (first run only)
+#   open http://localhost:8080
+name: safevenue
+
+x-api: &api
+  build: ./server
+  restart: unless-stopped
+  environment: &api-env
+    PORT: 4000
+    NODE_ENV: production
+    DATABASE_URL: postgres://safevenue:safevenue@db:5432/safevenue
+    REDIS_URL: redis://redis:6379
+    JWT_SECRET: ${JWT_SECRET:-please-change-this-to-a-long-random-secret-value}
+    CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:8080}
+    DB_POOL_MAX: 10
+  volumes:
+    - uploads:/app/uploads          # shared by every API instance
+  depends_on:
+    db: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: safevenue
+      POSTGRES_PASSWORD: safevenue
+      POSTGRES_DB: safevenue
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U safevenue"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  migrate:
+    <<: *api
+    restart: "no"
+    command: ["sh", "-c", "node src/scripts/migrate.js && node src/scripts/seed.js"]
+    profiles: ["tools"]
+
+  api1:
+    <<: *api
+    environment: { <<: *api-env, INSTANCE_ID: api1 }
+
+  api2:
+    <<: *api
+    environment: { <<: *api-env, INSTANCE_ID: api2 }
+
+  web:
+    build: ./client
+    restart: unless-stopped
+    ports: ["8080:80"]
+    depends_on: [api1, api2]
+
+volumes:
+  pgdata:
+  uploads:

@@ -1,0 +1,44 @@
+# Render Blueprint: API + PostgreSQL + Redis (Key Value).
+# Render dashboard -> New -> Blueprint -> pick this repo. Then set CLIENT_ORIGIN to your Vercel URL.
+services:
+  - type: web
+    name: safevenue-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install --omit=dev
+    # Migrations run on every deploy; demo data loads only into an empty database
+    startCommand: node src/scripts/bootstrap.js && node src/index.js
+    healthCheckPath: /api/ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SEED_IF_EMPTY
+        value: "true"
+      - key: CLIENT_ORIGIN
+        sync: false            # e.g. https://safevenue.vercel.app (comma-separate several)
+      - key: DATABASE_URL
+        fromDatabase:
+          name: safevenue-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: safevenue-redis
+          property: connectionString
+
+  - type: keyvalue
+    name: safevenue-redis
+    plan: free
+    ipAllowList: []            # only reachable from your Render services
+    maxmemoryPolicy: allkeys-lru
+
+databases:
+  - name: safevenue-db
+    plan: free
+    databaseName: safevenue
+    user: safevenue
