@@ -483,3 +483,5 @@ code { font-size: 0.85rem; background: #fff; padding: 0.1rem 0.35rem; border-rad
   .pulse-dot, .scroll-cue span { animation: none; }
   .venue-card, .venue-card-img img, .occasion { transition: none; }
 }
+.preview-bar { background: #1d2433; color: #f6e7c8; text-align: center; font-size: 0.85rem; padding: 0.45rem 1rem; }
+.preview-bar code { background: rgba(255,255,255,0.12); color: #fff; }

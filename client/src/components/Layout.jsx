@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { homeFor, useAuth } from '../lib/auth.jsx';
+import { IS_PREVIEW } from '../lib/api.js';
 
 export default function Layout() {
   const { user, logout } = useAuth();
@@ -10,11 +11,16 @@ export default function Layout() {
 
   return (
     <>
+      {IS_PREVIEW && (
+        <div className="preview-bar" role="note">
+          Preview: browse freely. Sign-in, booking and dashboards work in the full app (<code>npm run dev</code>).
+        </div>
+      )}
       <a href="#main" className="skip-link">Skip to content</a>
       <header className="site-header">
         <div className="container header-inner">
           <Link to="/" className="brand" onClick={close}>
-            <img src="/favicon.svg" alt="" width="28" height="28" />
+            <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="28" height="28" />
             <span>SafeVenue</span>
           </Link>
           <button

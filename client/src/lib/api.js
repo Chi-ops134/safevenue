@@ -10,7 +10,14 @@ export const tokenStore = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 };
 
+export const IS_PREVIEW = import.meta.env.VITE_PREVIEW === 'true';
+
 export const api = axios.create({ baseURL: `${API_URL}/api`, timeout: 15000 });
+
+// Static preview build: answer API calls in the browser from a data snapshot (see src/demo)
+if (IS_PREVIEW) {
+  api.defaults.adapter = async (config) => (await import('../demo/demoAdapter.js')).demoAdapter(config);
+}
 
 api.interceptors.request.use((config) => {
   const token = tokenStore.get();
@@ -41,4 +48,8 @@ export function fieldErrors(err) {
   return out;
 }
 
-export const imageUrl = (url) => (url?.startsWith('http') ? url : `${API_URL}${url}`);
+export const imageUrl = (url) => {
+  if (url?.startsWith('http')) return url;
+  // The preview ships its images next to index.html, so use a relative path
+  return IS_PREVIEW ? url.replace(/^\//, '') : `${API_URL}${url}`;
+};

@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "snapshot:preview": "node scripts/snapshot-demo.mjs",
+    "build:preview": "VITE_PREVIEW=true vite build --base ./ --outDir dist-preview && node scripts/copy-preview-assets.mjs"
   },
   "dependencies": {
     "axios": "^1.7.9",
